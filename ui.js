@@ -53,8 +53,12 @@
     };
   }
 
+  const CLIENT_SESSION_ID = 'adm_' + Math.random().toString(36).slice(2, 10);
+
   function saveState(broadcast = true, syncCloud = false, skipRender = false) {
     state.lastUpdated = new Date().toISOString();
+    state._senderId = CLIENT_SESSION_ID;
+    state._rev = (state._rev || 0) + 1;
     window._lastSentStateStamp = state.lastUpdated;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -173,7 +177,7 @@
         try {
           const data = JSON.parse(ev.data);
           if ((data.type === 'INIT' || data.type === 'STATE_UPDATED') && data.state) {
-            if (data.type === 'STATE_UPDATED' && data.state.lastUpdated && data.state.lastUpdated === window._lastSentStateStamp) {
+            if (data.type === 'STATE_UPDATED' && data.state._senderId === CLIENT_SESSION_ID) {
               return;
             }
             state = data.state;
