@@ -157,12 +157,26 @@
       animation-direction: reverse;
     }
     .card-side-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1vw;
       font-family: 'Chakra Petch', sans-serif;
       font-size: 1.5vw;
       font-weight: 900;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       white-space: nowrap;
+    }
+    .card-team-code-pill {
+      padding: 0.2vw 0.85vw;
+      border-radius: 0.45vw;
+      font-size: 1.5vw;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
     }
     .team-card.red .card-side-label { color: #fca5a5; }
     .team-card.blue .card-side-label { color: #7dd3fc; }
@@ -306,8 +320,11 @@
 
           <div class="cards-stage">
             <div class="team-card red">
-              <div class="card-side-label">SÂN ĐỎ (BÊN TRÁI)</div>
-              <div class="card-class-name">${rT.className} <span style="font-size:2.1vw;color:#fca5a5;">(${rT.code})</span></div>
+              <div class="card-side-label">
+                <span>SÂN ĐỎ (BÊN TRÁI)</span>
+                <span class="card-team-code-pill">MÃ: ${rT.code}</span>
+              </div>
+              <div class="card-class-name">${rT.className}</div>
               <div class="card-students">
                 <div>1. ${rT.student1}</div>
                 <div>2. ${rT.student2}</div>
@@ -317,8 +334,11 @@
             <div class="vs-badge">VS</div>
 
             <div class="team-card blue">
-              <div class="card-side-label">SÂN XANH (BÊN PHẢI)</div>
-              <div class="card-class-name">${bT.className} <span style="font-size:2.1vw;color:#7dd3fc;">(${bT.code})</span></div>
+              <div class="card-side-label">
+                <span>SÂN XANH (BÊN PHẢI)</span>
+                <span class="card-team-code-pill">MÃ: ${bT.code}</span>
+              </div>
+              <div class="card-class-name">${bT.className}</div>
               <div class="card-students">
                 <div>1. ${bT.student1}</div>
                 <div>2. ${bT.student2}</div>
