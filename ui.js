@@ -1912,6 +1912,8 @@
   function renderRefereeView() {
     const match = getSelectedMatch();
     if (!match) return `<div class="empty-box">Chưa có trận đấu nào trong lịch!</div>`;
+    if (!match.redSheet) match.redSheet = Engine.createEmptyScoreSheet();
+    if (!match.blueSheet) match.blueSheet = Engine.createEmptyScoreSheet();
 
     const isTimeUpOrUnlocked = timerState.remainingSec <= 0 || scoringUnlocked || match.status === 'completed';
     const isAlreadyPublished = match.status === 'completed';
