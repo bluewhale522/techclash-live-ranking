@@ -1670,15 +1670,19 @@
           if (state.config && state.config.hideProgress) {
             progEl.style.display = 'none';
           } else {
-            progEl.style.display = '';
             const customProg = (state.config && state.config.customProgressText) ? state.config.customProgressText.trim() : '';
-            const progLabel = customProg || `TIẾN ĐỘ: ${doneCount}/${state.matches.length} TRẬN`;
             if (curMatch) {
+              progEl.style.display = '';
               const rT = getTeamById(curMatch.redTeamId);
               const bT = getTeamById(curMatch.blueTeamId);
-              progEl.innerHTML = `ĐỎ: <span style="color:#fca5a5;">${rT.className}</span> vs XANH: <span style="color:#7dd3fc;">${bT.className}</span> &nbsp;|&nbsp; ${progLabel}`;
+              progEl.innerHTML = customProg
+                ? `ĐỎ: <span style="color:#fca5a5;">${rT.className}</span> vs XANH: <span style="color:#7dd3fc;">${bT.className}</span> &nbsp;|&nbsp; ${customProg}`
+                : `ĐỎ: <span style="color:#fca5a5;">${rT.className}</span> vs XANH: <span style="color:#7dd3fc;">${bT.className}</span>`;
+            } else if (customProg) {
+              progEl.style.display = '';
+              progEl.textContent = customProg;
             } else {
-              progEl.textContent = progLabel;
+              progEl.style.display = 'none';
             }
           }
         }
