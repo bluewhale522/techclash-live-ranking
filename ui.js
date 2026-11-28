@@ -53,8 +53,9 @@
     };
   }
 
-  function saveState(broadcast = true, syncCloud = false) {
+  function saveState(broadcast = true, syncCloud = false, skipRender = false) {
     state.lastUpdated = new Date().toISOString();
+    window._lastSentStateStamp = state.lastUpdated;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
@@ -64,16 +65,30 @@
       bc.postMessage({ type: 'STATE_UPDATED', state, timerState: getSerializableTimer() });
     }
     if (broadcast && typeof window !== 'undefined') {
-      fetch(API_BASE + '/api/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ state })
-      }).catch(() => {});
+      if (skipRender) {
+        if (window._postStateTimer) clearTimeout(window._postStateTimer);
+        window._postStateTimer = setTimeout(() => {
+          fetch(API_BASE + '/api/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state })
+          }).catch(() => {});
+        }, 120);
+      } else {
+        if (window._postStateTimer) clearTimeout(window._postStateTimer);
+        fetch(API_BASE + '/api/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state })
+        }).catch(() => {});
+      }
     }
     if (syncCloud && state.config.appsScriptUrl) {
       pushStateToAppsScript();
     }
-    renderAll();
+    if (!skipRender) {
+      renderAll();
+    }
   }
 
   function getSerializableTimer() {
@@ -158,6 +173,9 @@
         try {
           const data = JSON.parse(ev.data);
           if ((data.type === 'INIT' || data.type === 'STATE_UPDATED') && data.state) {
+            if (data.type === 'STATE_UPDATED' && data.state.lastUpdated && data.state.lastUpdated === window._lastSentStateStamp) {
+              return;
+            }
             state = data.state;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             renderAll();
@@ -558,7 +576,24 @@
     // Tự động tính lại điểm real-time khi trận đang diễn ra hoặc đã chấm
     m.redScore = Engine.calculateSheetScore(m.redSheet, m.bracket);
     m.blueScore = Engine.calculateSheetScore(m.blueSheet, m.bracket);
-    saveState(true, false);
+
+    const valEl = (!isToggle && !isDirectValue) ? document.getElementById(`val-${matchId}-${side}-${field}`) : null;
+    const totEl = (!isToggle && !isDirectValue) ? document.getElementById(`pad-total-${matchId}-${side}`) : null;
+    if (valEl && totEl) {
+      valEl.textContent = field === 'otherFouls' ? `-${sheet[field]}` : sheet[field];
+      totEl.textContent = side === 'red' ? m.redScore : m.blueScore;
+      const unlockEl = document.getElementById(`unlock-${matchId}-${side}`);
+      if (unlockEl) {
+        const unlocked = (sheet.big > 0 && sheet.med > 0 && sheet.small > 0) || sheet.forceSpecial;
+        unlockEl.className = `unlock-status ${unlocked ? 'unlocked' : 'locked'}`;
+        unlockEl.textContent = unlocked
+          ? '✅ Đã đủ 3 cỡ cốc -> Mở khóa Khối ĐB'
+          : '🔒 Cần đủ 3 cỡ cốc (To, Vừa, Nhỏ > 0) để mở Khối ĐB';
+      }
+      saveState(true, false, true);
+    } else {
+      saveState(true, false, false);
+    }
   }
 
   function completeCurrentMatchAndAdvance(matchId) {
@@ -1768,7 +1803,7 @@
           </div>
           <div class="pad-score-big-box">
             <div class="pad-score-label">TỔNG ĐIỂM LƯỢT ${turnNum}</div>
-            <div class="pad-score-val">${totalScore}</div>
+            <div class="pad-score-val" id="pad-total-${match.id}-${side}">${totalScore}</div>
           </div>
         </div>
 
@@ -1776,7 +1811,7 @@
         <div class="pad-section">
           <div class="pad-sec-title">
             <span>1. Điểm thu thập khối cốc vào 3 ô (Cột D, E, F)</span>
-            <span class="unlock-status ${unlockedNV2 ? 'unlocked' : 'locked'}">
+            <span class="unlock-status ${unlockedNV2 ? 'unlocked' : 'locked'}" id="unlock-${match.id}-${side}">
               ${unlockedNV2 ? '✅ Đã đủ 3 cỡ cốc -> Mở khóa Khối ĐB' : '🔒 Cần đủ 3 cỡ cốc (To, Vừa, Nhỏ > 0) để mở Khối ĐB'}
             </span>
           </div>
@@ -1786,7 +1821,7 @@
               <div class="counter-pts">+3 điểm / khối</div>
               <div class="counter-controls">
                 <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','big',-1)">−</button>
-                <span class="counter-val">${sheet.big}</span>
+                <span class="counter-val" id="val-${match.id}-${side}-big">${sheet.big || 0}</span>
                 <button class="btn-step btn-plus" onclick="window.TCApp.stepScore('${match.id}','${side}','big',1)">+</button>
               </div>
             </div>
@@ -1795,7 +1830,7 @@
               <div class="counter-pts">+2 điểm / khối</div>
               <div class="counter-controls">
                 <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','med',-1)">−</button>
-                <span class="counter-val">${sheet.med}</span>
+                <span class="counter-val" id="val-${match.id}-${side}-med">${sheet.med || 0}</span>
                 <button class="btn-step btn-plus" onclick="window.TCApp.stepScore('${match.id}','${side}','med',1)">+</button>
               </div>
             </div>
@@ -1804,7 +1839,7 @@
               <div class="counter-pts">+1 điểm / khối</div>
               <div class="counter-controls">
                 <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','small',-1)">−</button>
-                <span class="counter-val">${sheet.small}</span>
+                <span class="counter-val" id="val-${match.id}-${side}-small">${sheet.small || 0}</span>
                 <button class="btn-step btn-plus" onclick="window.TCApp.stepScore('${match.id}','${side}','small',1)">+</button>
               </div>
             </div>
@@ -1824,7 +1859,7 @@
                 <div class="counter-pts">+3đ thưởng chồng</div>
                 <div class="counter-controls">
                   <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','stackBig',-1)">−</button>
-                  <span class="counter-val">${sheet.stackBig}</span>
+                  <span class="counter-val" id="val-${match.id}-${side}-stackBig">${sheet.stackBig || 0}</span>
                   <button class="btn-step btn-plus" onclick="window.TCApp.stepScore('${match.id}','${side}','stackBig',1)">+</button>
                 </div>
               </div>
@@ -1833,7 +1868,7 @@
                 <div class="counter-pts">+2đ thưởng chồng</div>
                 <div class="counter-controls">
                   <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','stackMed',-1)">−</button>
-                  <span class="counter-val">${sheet.stackMed}</span>
+                  <span class="counter-val" id="val-${match.id}-${side}-stackMed">${sheet.stackMed || 0}</span>
                   <button class="btn-step btn-plus" onclick="window.TCApp.stepScore('${match.id}','${side}','stackMed',1)">+</button>
                 </div>
               </div>
@@ -1842,7 +1877,7 @@
                 <div class="counter-pts">+1đ thưởng chồng</div>
                 <div class="counter-controls">
                   <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','stackSmall',-1)">−</button>
-                  <span class="counter-val">${sheet.stackSmall}</span>
+                  <span class="counter-val" id="val-${match.id}-${side}-stackSmall">${sheet.stackSmall || 0}</span>
                   <button class="btn-step btn-plus" onclick="window.TCApp.stepScore('${match.id}','${side}','stackSmall',1)">+</button>
                 </div>
               </div>
@@ -1893,7 +1928,7 @@
               <div class="counter-label">Trừ lỗi khác (-1đ / -2đ)</div>
               <div class="counter-controls">
                 <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','otherFouls',-1)">−</button>
-                <span class="counter-val text-red">-${sheet.otherFouls || 0}</span>
+                <span class="counter-val text-red" id="val-${match.id}-${side}-otherFouls">-${sheet.otherFouls || 0}</span>
                 <button class="btn-step" onclick="window.TCApp.stepScore('${match.id}','${side}','otherFouls',1)">+</button>
               </div>
             </div>
