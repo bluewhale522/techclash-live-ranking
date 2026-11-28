@@ -1065,12 +1065,13 @@
     win.document.close();
   }
 
-  function exportSchedulePDF() {
+  function exportSchedulePDF(actionMode = 'save') {
     const win = window.open('', '_blank');
     if (!win) {
       showToast('Hãy cho phép mở cửa sổ Pop-up để tải Lịch Thi Đấu PDF!', 'warning');
       return;
     }
+    const hideStatusCol = actionMode === 'save';
 
     const rowsHtml = state.matches.map(m => {
       const rT = getTeamById(m.redTeamId);
@@ -1091,14 +1092,14 @@
             <b style="color:#0369a1;">${bT.className}</b> <small>(${bT.code})</small><br/>
             <span style="font-size:9pt;color:#334155;">${bT.student1} — ${bT.student2}</span>
           </td>
-          <td>${stText}</td>
+          <td class="col-status">${stText}</td>
         </tr>
       `;
     }).join('');
 
     win.document.write(`
       <!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8">
-      <title>Lịch Thi Đấu Chính Thức - TECHCLASH 2026</title>
+      <title>Lich_Thi_Dau_TECHCLASH_2026</title>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
       <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1114,11 +1115,15 @@
         .pill { padding: 2px 7px; border-radius: 4px; font-size: 8.5pt; font-weight: bold; }
         .pa { background: #fef3c7; color: #b45309; }
         .pb { background: #e0f2fe; color: #0369a1; }
+        body.hide-status .col-status { display: none; }
         @media print { .no-print { display: none; } }
-      </style></head><body>
-      <div class="no-print" style="text-align:right;margin-bottom:12px;">
-        <button onclick="window.print()" style="padding:10px 18px;background:#0284c7;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">
-          🖨 In / Lưu Lịch Thi Đấu Ra File PDF
+      </style></head><body class="${hideStatusCol ? 'hide-status' : ''}">
+      <div class="no-print" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:12px;">
+        <button onclick="document.body.classList.add('hide-status');window.print();" style="padding:10px 18px;background:#10b981;color:#fff;border:none;border-radius:6px;font-family:inherit;font-weight:700;cursor:pointer;">
+          💾 Lưu PDF Thi Đấu (Không ghi chú Đang thi/Chưa thi)
+        </button>
+        <button onclick="document.body.classList.remove('hide-status');window.print();" style="padding:10px 18px;background:#0284c7;color:#fff;border:none;border-radius:6px;font-family:inherit;font-weight:700;cursor:pointer;">
+          🖨 In Lịch Thi Đấu
         </button>
       </div>
       <h2>LỊCH THI ĐẤU VÒNG 2 CHUNG KẾT ĐỒNG ĐỘI — TECHCLASH 2026</h2>
@@ -1131,7 +1136,7 @@
             <th style="width:125px;">Bảng Đấu</th>
             <th>Sân Đỏ (Bên Trái)</th>
             <th>Sân Xanh (Bên Phải)</th>
-            <th style="width:90px;">Tỷ Số / TT</th>
+            <th class="col-status" style="width:90px;">Tỷ Số / TT</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -2483,6 +2488,28 @@
         this.playTransitionSFX();
       }
       showToast('👑 Đã chạy Transitions đá bay MindX sang trái & đổi Backdrop sang Logo TN! (Bấm Switch Backdrop để về nền gốc)', 'success');
+    },
+    playWaitingPlaylist() {
+      const playlist = [
+        { src: 'videos/video_vong2_chung_ket.mp4', title: 'Hướng dẫn thi (Vòng 2)' },
+        { src: 'videos/goc-nhin-ph-web.mp4', title: 'Góc nhìn phụ huynh' },
+        { src: 'videos/goc-nhin-hs-web.mp4', title: 'Góc nhìn học sinh' },
+        { src: 'videos/pv-nha-vo-dich-web.mp4', title: 'Phỏng vấn nhà vô địch' }
+      ];
+      state.config.activeVideo = {
+        src: playlist[0].src,
+        title: playlist[0].title,
+        playlist,
+        playId: Date.now()
+      };
+      state.config.obsMainView = 'video_full';
+      state.config.transitionTrigger = {
+        id: Date.now(),
+        title: 'MÀN HÌNH CHỜ THI ĐẤU',
+        subtitle: 'MINDX THÁI NGUYÊN • TECHCLASH 2026'
+      };
+      saveState(true, false);
+      showToast('🔁 Đang phát Màn hình chờ thi đấu (4 video xuyên suốt) lên OBS!', 'success');
     },
     playLocalVideo(srcPath, title) {
       if (!srcPath) return;

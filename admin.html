@@ -157,22 +157,19 @@
       <form onsubmit="AdminPortal.handleLogin(event)">
         <div class="login-field">
           <label>Tài khoản Trọng tài / Bàn điều khiển</label>
-          <input type="text" id="login-user" class="login-input" value="admin" required />
+          <input type="text" id="login-user" class="login-input" placeholder="Nhập tài khoản..." required />
         </div>
         <div class="login-field">
-          <label>Mã PIN bảo mật (Mặc định: 2026)</label>
-          <input type="password" id="login-pin" class="login-input" value="2026" placeholder="Nhập mã PIN..." required />
+          <label>Mã PIN bảo mật</label>
+          <input type="password" id="login-pin" class="login-input" placeholder="Nhập mã PIN..." required />
         </div>
         <div id="login-err" style="color:#f87171;font-size:13px;font-weight:700;margin-bottom:10px;display:none;">
-          ❌ Sai tài khoản hoặc mã PIN! (Mặc định: admin / 2026)
+          ❌ Sai tài khoản hoặc mã PIN!
         </div>
         <button type="submit" class="btn btn-emerald" style="width:100%;padding:12px;font-size:15px;justify-content:center;">
           🚀 Đăng Nhập Vào Bàn Trọng Tài
         </button>
       </form>
-      <div style="margin-top:14px;font-size:12px;color:#64748b;">
-        Mẹo: Đã điền sẵn <code>admin</code> / <code>2026</code> để bạn bấm vào thẳng khi test!
-      </div>
     </div>
   </div>
 
@@ -247,7 +244,8 @@
 
         <div class="obs-remote-group">
           <span style="font-size:12px;font-weight:800;color:#10b981;">XUẤT FILE GỬI PHỤ HUYNH:</span>
-          <button class="btn-xs btn-emerald" onclick="window.TCApp.exportSchedulePDF()">📄 Tải Lịch Thi Đấu (PDF)</button>
+          <button class="btn-xs btn-emerald" onclick="window.TCApp.exportSchedulePDF('save')" title="Lưu file PDF Lịch thi đấu (đã bỏ cột Đang thi / Chưa thi)">💾 Lưu PDF Thi Đấu</button>
+          <button class="btn-xs btn-outline" onclick="window.TCApp.exportSchedulePDF('print')" title="Mở trang In Lịch thi đấu">🖨 In Lịch Thi Đấu</button>
           <button class="btn-xs btn-emerald" onclick="window.TCApp.exportExcelWorkbook()">Xuất Excel (.xls)</button>
           <button class="btn-xs btn-emerald" onclick="window.TCApp.exportFullPDF()">Xuất PDF Toàn Giải</button>
           <button class="btn-xs btn-amber" onclick="window.TCApp.promptParentPDF()">Xuất PDF Phiếu Điểm 1 Đội</button>
@@ -293,14 +291,20 @@
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);">
         <div class="obs-remote-group" id="drive-video-buttons" style="flex:1;min-width:300px;">
           <span style="font-size:12px;font-weight:800;color:#c084fc;">🎬 VIDEO PHỎNG VẤN FULL MÀN (PHÁT TRỰC TIẾP TRÊN SERVER):</span>
-          <button class="btn-xs btn-emerald" onclick="window.TCApp.playLocalVideo('videos/goc-nhin-ph-web.mp4', 'Góc nhìn PH')">
-            ▶ Góc nhìn PH
+          <button class="btn-xs btn-amber" onclick="window.TCApp.playWaitingPlaylist()" title="Phát liên tục 4 video xuyên suốt: Hướng dẫn thi -> Góc nhìn PH -> Góc nhìn HS -> Phỏng vấn nhà vô địch">
+            🔁 Màn Hình Chờ Thi Đấu (4 Video Xuyên Suốt)
           </button>
-          <button class="btn-xs btn-emerald" onclick="window.TCApp.playLocalVideo('videos/video_vong2_chung_ket.mp4', 'Video Vòng 2 Chung Kết')">
-            ▶ Video Vòng 2 Chung Kết
+          <button class="btn-xs btn-emerald" onclick="window.TCApp.playLocalVideo('videos/video_vong2_chung_ket.mp4', 'Hướng dẫn thi')">
+            ▶ Hướng dẫn thi (Vòng 2)
           </button>
-          <button class="btn-xs btn-emerald" onclick="window.TCApp.playLocalVideo('videos/pv-nha-vo-dich-web.mp4', 'Pv nhà vô địch mùa trước')">
-            ▶ Pv nhà vô địch mùa trước
+          <button class="btn-xs btn-emerald" onclick="window.TCApp.playLocalVideo('videos/goc-nhin-ph-web.mp4', 'Góc nhìn phụ huynh')">
+            ▶ Góc nhìn phụ huynh
+          </button>
+          <button class="btn-xs btn-emerald" onclick="window.TCApp.playLocalVideo('videos/goc-nhin-hs-web.mp4', 'Góc nhìn học sinh')">
+            ▶ Góc nhìn học sinh
+          </button>
+          <button class="btn-xs btn-emerald" onclick="window.TCApp.playLocalVideo('videos/pv-nha-vo-dich-web.mp4', 'Phỏng vấn nhà vô địch')">
+            ▶ Phỏng vấn nhà vô địch
           </button>
           <button class="btn-xs btn-amber" onclick="window.TCApp.stopFullscreenVideo()" title="Tắt Video Full Màn Hình và quay lại giao diện OBS">
             ⏹ Tắt Video Full Màn (Về OBS)

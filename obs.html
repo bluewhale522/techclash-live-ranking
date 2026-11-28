@@ -1572,6 +1572,7 @@
             fvOv.style.display = 'block';
             if (fvOv.getAttribute('data-play-key') !== playKey) {
               fvOv.setAttribute('data-play-key', playKey);
+              window._obsPlaylistIdx = 0;
               fvPlayer.src = state.config.activeVideo.src || ('videos/' + state.config.activeVideo.id);
               fvPlayer.muted = false;
               fvPlayer.volume = 1.0;
@@ -1596,6 +1597,20 @@
               fvPlayer.oncanplay = () => {
                 if (fvPlayer.paused || fvPlayer.muted) tryPlay();
               };
+              fvPlayer.onended = () => {
+                const pl = state.config.activeVideo && Array.isArray(state.config.activeVideo.playlist)
+                  ? state.config.activeVideo.playlist
+                  : null;
+                if (pl && pl.length > 0) {
+                  window._obsPlaylistIdx = ((window._obsPlaylistIdx || 0) + 1) % pl.length;
+                  const nextItem = pl[window._obsPlaylistIdx];
+                  if (nextItem && nextItem.src) {
+                    fvPlayer.src = nextItem.src;
+                    fvPlayer.load();
+                    tryPlay();
+                  }
+                }
+              };
               tryPlay();
             }
           } else {
@@ -1603,6 +1618,7 @@
             if (fvOv.getAttribute('data-play-key')) {
               fvOv.removeAttribute('data-play-key');
               fvPlayer.oncanplay = null;
+              fvPlayer.onended = null;
               try { fvPlayer.pause(); } catch (e) {}
               fvPlayer.removeAttribute('src');
               fvPlayer.load();
