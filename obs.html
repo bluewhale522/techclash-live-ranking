@@ -1482,6 +1482,30 @@
         } catch (e) {}
       }
 
+      // Tự động tải trước 4 video vào RAM (Blob URL) ngay khi mở OBS để bấm phát mượt 100%, không bị khựng loading sau 2-3s đầu
+      window._videoBlobCache = window._videoBlobCache || {};
+      function getCachedVideoSrc(rawSrc) {
+        if (!rawSrc) return rawSrc;
+        return window._videoBlobCache[rawSrc] || rawSrc;
+      }
+      (async function preloadEventVideos() {
+        const videoList = [
+          'videos/video_vong2_chung_ket.mp4',
+          'videos/goc-nhin-ph-web.mp4',
+          'videos/goc-nhin-hs-web.mp4',
+          'videos/pv-nha-vo-dich-web.mp4'
+        ];
+        for (const vUrl of videoList) {
+          if (window._videoBlobCache[vUrl]) continue;
+          try {
+            const resp = await fetch(vUrl);
+            if (!resp.ok) continue;
+            const blob = await resp.blob();
+            window._videoBlobCache[vUrl] = URL.createObjectURL(blob);
+          } catch (e) {}
+        }
+      })();
+
       // Tự động mở khóa âm thanh trên trình duyệt khi có tương tác đầu tiên bất kỳ trên màn OBS
       function unlockObsAudioAndVideo() {
         buildStingerWavUrl();
@@ -1573,7 +1597,8 @@
             if (fvOv.getAttribute('data-play-key') !== playKey) {
               fvOv.setAttribute('data-play-key', playKey);
               window._obsPlaylistIdx = 0;
-              fvPlayer.src = state.config.activeVideo.src || ('videos/' + state.config.activeVideo.id);
+              const rawSrc = state.config.activeVideo.src || ('videos/' + state.config.activeVideo.id);
+              fvPlayer.src = getCachedVideoSrc(rawSrc);
               fvPlayer.muted = false;
               fvPlayer.volume = 1.0;
               fvPlayer.load();
@@ -1605,7 +1630,7 @@
                   window._obsPlaylistIdx = ((window._obsPlaylistIdx || 0) + 1) % pl.length;
                   const nextItem = pl[window._obsPlaylistIdx];
                   if (nextItem && nextItem.src) {
-                    fvPlayer.src = nextItem.src;
+                    fvPlayer.src = getCachedVideoSrc(nextItem.src);
                     fvPlayer.load();
                     tryPlay();
                   }

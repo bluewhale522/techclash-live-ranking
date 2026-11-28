@@ -432,18 +432,24 @@ const server = http.createServer((req, res) => {
         'Accept-Ranges': 'bytes',
         'Content-Length': chunkSize,
         'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=3600'
+        'Cache-Control': 'public, max-age=86400'
       });
-      fs.createReadStream(filePath, { start, end }).pipe(res);
+      const rs = fs.createReadStream(filePath, { start, end, highWaterMark: 512 * 1024 });
+      req.on('close', () => { try { rs.destroy(); } catch (e) {} });
+      rs.on('error', () => { try { res.end(); } catch (e) {} });
+      rs.pipe(res);
       return;
     }
     res.writeHead(200, {
       'Content-Type': contentType,
       'Content-Length': stats.size,
       'Accept-Ranges': 'bytes',
-      'Cache-Control': (ext === '.mp4' || ext === '.mov') ? 'public, max-age=3600' : 'no-cache'
+      'Cache-Control': (ext === '.mp4' || ext === '.mov') ? 'public, max-age=86400' : 'no-cache'
     });
-    fs.createReadStream(filePath).pipe(res);
+    const rsFull = fs.createReadStream(filePath, { highWaterMark: 512 * 1024 });
+    req.on('close', () => { try { rsFull.destroy(); } catch (e) {} });
+    rsFull.on('error', () => { try { res.end(); } catch (e) {} });
+    rsFull.pipe(res);
   });
 });
 
