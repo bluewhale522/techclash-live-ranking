@@ -473,6 +473,22 @@ function computeStandings(teams, matches, rankBy = 'total') {
     });
   });
 
+  // Hỗ trợ đội phát sinh thêm tay (không có trận đấu trong lịch) vẫn nhập tay điểm Lượt 1 & Lượt 2 trực tiếp
+  teams.forEach(t => {
+    const st = statsMap[t.id];
+    if (!st) return;
+    if (st.turn1Score === null && t.manualTurn1 !== null && t.manualTurn1 !== undefined && t.manualTurn1 !== '') {
+      st.turn1Score = Number(t.manualTurn1);
+      st.turn1Status = 'completed';
+      st.playedCount++;
+    }
+    if (st.turn2Score === null && t.manualTurn2 !== null && t.manualTurn2 !== undefined && t.manualTurn2 !== '') {
+      st.turn2Score = Number(t.manualTurn2);
+      st.turn2Status = 'completed';
+      st.playedCount++;
+    }
+  });
+
   const result = { A: [], B: [] };
 
   ['A', 'B'].forEach(bracket => {

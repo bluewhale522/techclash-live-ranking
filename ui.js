@@ -1649,7 +1649,16 @@
                 const seedBadge = item.seed ? `<span class="seed-badge" title="Hạt giống số ${item.seed} từ Vòng 1 (TB: ${item.v1Avg}đ)">SEED #${item.seed}</span>` : '';
                 const liveBadge = item.isLiveNow ? `<span class="row-live-badge">LIVE</span>` : '';
 
-                const renderTurnCell = (score, status, matchNum, side) => {
+                const renderTurnCell = (score, status, matchNum, side, turnNum) => {
+                  if (!matchNum) {
+                    return `<div class="turn-cell turn-pending" style="cursor:default;padding:4px 6px;">
+                      <input type="number" min="0" placeholder="Nhập"
+                        value="${score !== null && score !== undefined ? score : ''}"
+                        onchange="window.TCApp.setManualTeamTurnScore('${item.id}', ${turnNum}, this.value)"
+                        style="width:58px;padding:3px 5px;border-radius:6px;border:1.5px solid #38bdf8;background:#0f172a;color:#fff;font-weight:800;text-align:center;font-size:13px;" />
+                      <span class="turn-sub-tag" style="color:#7dd3fc;">Nhập tay L${turnNum}</span>
+                    </div>`;
+                  }
                   if (status === 'live') {
                     return `<div class="turn-cell turn-live" onclick="window.TCApp.selectMatchForScoring('M${String(matchNum).padStart(2,'0')}', true)">
                       <span class="turn-score-val">${score !== null ? score : 0}</span>
@@ -1691,8 +1700,8 @@
                         </div>
                       </div>
                     </td>
-                    <td class="col-turn">${renderTurnCell(item.turn1Score, item.turn1Status, item.turn1MatchNum, item.turn1Side)}</td>
-                    <td class="col-turn">${renderTurnCell(item.turn2Score, item.turn2Status, item.turn2MatchNum, item.turn2Side)}</td>
+                    <td class="col-turn">${renderTurnCell(item.turn1Score, item.turn1Status, item.turn1MatchNum, item.turn1Side, 1)}</td>
+                    <td class="col-turn">${renderTurnCell(item.turn2Score, item.turn2Status, item.turn2MatchNum, item.turn2Side, 2)}</td>
                     <td class="col-bonus">
                       <div class="bonus-pills">
                         <span class="bpill bpill-sp" title="Số Khối đặc biệt (+10đ)">⭐ ${item.specialCount}</span>
@@ -2436,6 +2445,15 @@
     },
     setDirectScore(matchId, side, val) {
       updateScoreField(matchId, side, 'manualOverride', val, false, true);
+    },
+    setManualTeamTurnScore(teamId, turnNum, val) {
+      const t = state.teams.find(x => x.id === teamId);
+      if (!t) return;
+      const num = (val === '' || val === null || val === undefined) ? null : Math.max(0, Number(val));
+      if (turnNum === 1) t.manualTurn1 = (num === null || isNaN(num)) ? null : num;
+      else t.manualTurn2 = (num === null || isNaN(num)) ? null : num;
+      saveState(true, false);
+      showToast(`Đã cập nhật điểm Lượt ${turnNum} cho ${t.className} (${t.code}): ${num !== null && !isNaN(num) ? num + 'đ' : 'Chưa nhập'}`, 'success');
     },
     completeMatch: completeCurrentMatchAndAdvance,
     unlockScoringEarly,
